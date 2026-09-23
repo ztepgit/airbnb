@@ -143,7 +143,7 @@ export default function ListingPage() {
             </div>
           </div>
           <div className="flex flex-col items-center justify-between gap-4 pt-8 mt-12 text-sm text-gray-600 border-t border-gray-200 sm:flex-row">
-            <p>© 2025 Airbnb Clone, Inc. All rights reserved.</p>
+            <p>© 2026 Airbnb Clone, Inc. All rights reserved.</p>
             <div className="flex gap-4">
               <span className="cursor-pointer hover:underline">Privacy</span>
               <span className="cursor-pointer hover:underline">Terms</span>
