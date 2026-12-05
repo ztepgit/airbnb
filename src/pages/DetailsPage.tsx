@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Star,
@@ -17,7 +17,10 @@ import {
   Flame,
   Menu,
   Globe,
-  User
+  User,
+  CheckCircle2,
+  AlertCircle,
+  X
 } from 'lucide-react';
 import { mockListings } from '../data/mockListings';
 import Logo from "../assets/bnb-logo.png";
@@ -39,6 +42,17 @@ export default function DetailsPage() {
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [guests, setGuests] = useState(1);
+  const [dateError, setDateError] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsModalOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isModalOpen]);
 
   if (!listing) {
     return (
@@ -57,9 +71,9 @@ export default function DetailsPage() {
     if (!checkIn || !checkOut) return 0;
     const start = new Date(checkIn);
     const end = new Date(checkOut);
-    const diffTime = Math.abs(end.getTime() - start.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays;
+    if (end <= start) return 0;
+    const diffTime = end.getTime() - start.getTime();
+    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   };
 
   const nights = calculateNights();
@@ -69,10 +83,15 @@ export default function DetailsPage() {
 
   const handleReserve = () => {
     if (!checkIn || !checkOut) {
-      alert('Please select check-in and check-out dates');
+      setDateError('Please select check-in and check-out dates');
       return;
     }
-    alert(`Reservation confirmed!\n\nProperty: ${listing.title}\nCheck-in: ${checkIn}\nCheck-out: ${checkOut}\nGuests: ${guests}\nTotal: $${total}`);
+    if (nights <= 0) {
+      setDateError('Check-out date must be after check-in date');
+      return;
+    }
+    setDateError('');
+    setIsModalOpen(true);
   };
 
   return (
@@ -211,14 +230,17 @@ export default function DetailsPage() {
                   <span className="text-gray-600">night</span>
                 </div>
 
-                <div className="mb-4 overflow-hidden border border-gray-300 rounded-lg">
+                <div className={`mb-4 overflow-hidden border rounded-lg ${dateError ? 'border-rose-500' : 'border-gray-300'}`}>
                   <div className="grid grid-cols-2">
                     <div className="p-3 border-b border-r border-gray-300">
                       <label className="block mb-1 text-xs font-semibold">CHECK-IN</label>
                       <input
                         type="date"
                         value={checkIn}
-                        onChange={(e) => setCheckIn(e.target.value)}
+                        onChange={(e) => {
+                          setCheckIn(e.target.value);
+                          setDateError('');
+                        }}
                         className="w-full text-sm focus:outline-none"
                       />
                     </div>
@@ -227,7 +249,11 @@ export default function DetailsPage() {
                       <input
                         type="date"
                         value={checkOut}
-                        onChange={(e) => setCheckOut(e.target.value)}
+                        min={checkIn || undefined}
+                        onChange={(e) => {
+                          setCheckOut(e.target.value);
+                          setDateError('');
+                        }}
                         className="w-full text-sm focus:outline-none"
                       />
                     </div>
@@ -245,6 +271,13 @@ export default function DetailsPage() {
                     </select>
                   </div>
                 </div>
+
+                {dateError && (
+                  <p role="alert" className="flex items-center gap-1.5 mb-3 text-xs font-medium text-rose-600">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{dateError}</span>
+                  </p>
+                )}
 
                 <button
                   onClick={handleReserve}
@@ -289,6 +322,75 @@ export default function DetailsPage() {
           </div>
         </div>
       </main>
+
+      {isModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reservation-modal-title"
+          onClick={() => setIsModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md p-6 bg-white shadow-2xl rounded-2xl"
+          >
+            <button
+              onClick={() => setIsModalOpen(false)}
+              aria-label="Close modal"
+              className="absolute p-2 text-gray-500 transition-colors rounded-full top-4 right-4 hover:bg-gray-100 hover:text-gray-800"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-3 mb-4">
+              <div className="flex items-center justify-center w-10 h-10 rounded-full bg-emerald-100 text-emerald-600">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 id="reservation-modal-title" className="text-xl font-semibold text-gray-900">
+                  Reservation confirmed
+                </h2>
+                <p className="text-sm text-gray-500">Your stay has been booked</p>
+              </div>
+            </div>
+
+            <div className="p-4 mb-6 space-y-3 text-sm border border-gray-200 rounded-xl bg-gray-50">
+              <div>
+                <span className="text-xs font-medium text-gray-500 uppercase">Property</span>
+                <p className="font-semibold text-gray-900">{listing.title}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-gray-200">
+                <div>
+                  <span className="text-xs font-medium text-gray-500 uppercase">Check-in</span>
+                  <p className="font-medium text-gray-900">{checkIn}</p>
+                </div>
+                <div>
+                  <span className="text-xs font-medium text-gray-500 uppercase">Check-out</span>
+                  <p className="font-medium text-gray-900">{checkOut}</p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between pt-2 border-t border-gray-200">
+                <span className="text-gray-600">Guests</span>
+                <span className="font-medium text-gray-900">
+                  {guests} guest{guests > 1 ? 's' : ''}
+                </span>
+              </div>
+              <div className="flex items-center justify-between pt-2 text-base font-semibold border-t border-gray-200">
+                <span>Total</span>
+                <span>${total}</span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setIsModalOpen(false)}
+              className="w-full py-3 font-semibold text-white transition-colors rounded-lg bg-rose-500 hover:bg-rose-600"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
